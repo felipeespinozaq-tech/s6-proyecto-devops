@@ -1,0 +1,7 @@
+@'
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+'@ | Set-Content -Path .gitignore -Encoding UTF8

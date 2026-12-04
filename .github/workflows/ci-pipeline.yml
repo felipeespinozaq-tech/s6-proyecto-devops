@@ -1,0 +1,36 @@
+- name: Ejecutar pruebas unitarias (/health y /api/documentos)
+        env:
+          PYTHONPATH: api
+        run: |
+          pytest api/tests -v
+
+      - name: Verificar /health y /api/documentos en el entorno en ejecucion
+        run: |
+          python - << 'EOF'
+          import requests
+
+          health_resp = requests.get("http://localhost:8080/health", timeout=10)
+          health_resp.raise_for_status()
+          health_data = health_resp.json()
+          assert health_resp.status_code == 200
+          assert health_data.get("status") == "ok"
+
+          docs_resp = requests.get("http://localhost:8080/api/documentos", timeout=10)
+          docs_resp.raise_for_status()
+          docs_data = docs_resp.json()
+          assert docs_resp.status_code == 200
+          assert "documentos" in docs_data
+          assert docs_data.get("total", 0) >= 1
+
+          print("Verificacion OK -> /health y /api/documentos responden correctamente.")
+          EOF
+
+      - name: Escaneo complementario de vulnerabilidades (API y Frontend)
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "image"
+          image-ref: "s6-proyecto-devops-api:latest"
+          format: "table"
+          exit-code: "0"
+          ignore-unfixed: true

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Catalogo Local de Documentos</title>
+</head>
+<body>
+  <h1>Catalogo Local de Documentos</h1>
+  <p id="estado">Consultando estado del servicio...</p>
+  <h2>Categorias</h2>
+  <ul id="categorias"></ul>
+  <h2>Documentos</h2>
+  <ul id="documentos"></ul>
+  <script>
+    async function cargarDatos() {
+      const h = await fetch("/health");
+      const healthData = await h.json();
+      document.getElementById("estado").textContent = "Estado API: " + healthData.status + " (" + healthData.entorno + ")";
+
+      const r = await fetch("/api/documentos");
+      const docsData = await r.json();
+
+      const ulCat = document.getElementById("categorias");
+      docsData.categorias.forEach(c => {
+        const li = document.createElement("li");
+        li.textContent = c;
+        ulCat.appendChild(li);
+      });
+
+      const ulDocs = document.getElementById("documentos");
+      docsData.documentos.forEach(d => {
+        const li = document.createElement("li");
+        li.textContent = d.titulo + " [" + d.categoria + " - " + d.estado + "]";
+        ulDocs.appendChild(li);
+      });
+    }
+    cargarDatos();
+  </script>
+</body>
+</html>

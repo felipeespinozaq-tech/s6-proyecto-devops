@@ -1,0 +1,50 @@
+﻿services:
+  api:
+    # Construccion de la imagen Flask desde el contexto ./api
+    build:
+      context: ./api
+    # Variables de entorno configurables con valor por defecto local
+    environment:
+      - APP_ENV=${APP_ENV:-local}
+      - CATALOG_TITLE=${CATALOG_TITLE:-Catalogo Local de Documentos}
+    # Red privada definida en este archivo (puerto 5000 no expuesto al host)
+    networks:
+      - catalogo-net
+    # Verificacion periodica de disponibilidad del endpoint /health en Flask
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    # Reinicia automaticamente ante fallos, salvo detencion manual explicita
+    restart: unless-stopped
+
+  frontend:
+    # Construccion de la imagen Nginx desde el contexto ./frontend
+    build:
+      context: ./frontend
+    # Unico puerto publicado al equipo anfitrion (8080 en host -> 80 en Nginx)
+    ports:
+      - "8080:80"
+    # Espera a que el servicio api este saludable antes de iniciar frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    # Misma red interna para comunicarse con 'api' por su nombre de servicio
+    networks:
+      - catalogo-net
+    # Verificacion local del servicio HTTP de Nginx en el puerto 80
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    # Reinicia automaticamente ante caidas inesperadas del contenedor
+    restart: unless-stopped
+
+# Red puente dedicada para aislar el trafico interno entre frontend y api
+networks:
+  catalogo-net:
+    driver: bridge
